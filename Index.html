@@ -1,0 +1,2098 @@
+import React, { useState, useMemo } from 'react';
+import {
+  LayoutDashboard,
+  FileText,
+  Palette,
+  Users,
+  Wallet,
+  ClipboardCheck,
+  ShieldCheck,
+  Bell,
+  Search,
+  Plus,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  Eye,
+  Download,
+  RotateCcw,
+  Calendar as CalendarIcon,
+  Send,
+  FolderSync,
+  AlertTriangle,
+  Sparkles,
+  UploadCloud,
+  ChevronRight,
+  ExternalLink,
+  Sliders,
+  Building2,
+  Award,
+  Check,
+  FileCheck2,
+  MessageSquare,
+  Briefcase,
+  Package,
+  Menu,
+  X
+} from 'lucide-react';
+
+// --- CUSTOM BRAND LOGO SVG (StudentsxCEOs Semarang Chapter + Tugu Muda) ---
+const SxCLogo = ({ light = false }) => (
+  <div className="flex items-center gap-3 select-none">
+    <div className={`relative flex items-center justify-center w-10 h-10 rounded-xl shadow-md ${light ? 'bg-white' : 'bg-gradient-to-br from-[#00529C] to-[#0077C8]'}`}>
+      <svg viewBox="0 0 64 64" className="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg">
+        {/* Speech Bubbles */}
+        <path d="M10 14H34V28H24L18 33V28H10V14Z" fill={light ? '#0077C8' : '#38BDF8'} />
+        <path d="M22 24H42V36H35L30 40V36H22V24Z" fill="#FACC15" />
+        {/* Tugu Muda Silhouette */}
+        <path d="M50 10L52 16V44L56 50H44L48 44V16L50 10Z" fill={light ? '#00529C' : '#FFFFFF'} />
+        <rect x="42" y="50" width="16" height="4" rx="1" fill="#FACC15" />
+      </svg>
+    </div>
+    <div className="leading-tight">
+      <div className="flex items-center gap-1 font-extrabold tracking-tight text-base">
+        <span className={light ? 'text-white' : 'text-[#00529C]'}>Students</span>
+        <span className="text-[#F59E0B] font-black">x</span>
+        <span className={light ? 'text-sky-200' : 'text-slate-900'}>CEOs</span>
+      </div>
+      <div className={`text-[10px] font-bold tracking-wider uppercase px-1.5 py-0.5 rounded inline-block mt-0.5 ${
+        light ? 'bg-white/15 text-amber-300' : 'bg-blue-50 text-[#00529C] border border-blue-200'
+      }`}>
+        Semarang • Batch 10
+      </div>
+    </div>
+  </div>
+);
+
+// --- INITIAL MOCK DATA ---
+const ROLES = [
+  { id: 'GENSEK_CEO', label: 'CEO / General Secretary', name: 'Nadia Putri (GenSec)', dept: 'Executive & Secretariat', badgeColor: 'bg-amber-400 text-slate-950' },
+  { id: 'CMO', label: 'CMO (Marketing Comm)', name: 'Raka Pratama (CMO)', dept: 'Marketing Communication', badgeColor: 'bg-sky-500 text-white' },
+  { id: 'CHRO', label: 'CHRO (Human Resources)', name: 'Alya Rahma (CHRO)', dept: 'Human Resources', badgeColor: 'bg-indigo-500 text-white' },
+  { id: 'CFO', label: 'CFO (Finance)', name: 'Dimas Saputra (CFO)', dept: 'Finance & Business Unit', badgeColor: 'bg-emerald-500 text-white' },
+  { id: 'ASSOCIATE', label: 'Associate (Brand Activation)', name: 'Farhan Kamil (Assoc. BA)', dept: 'Marketing - Brand Activation', badgeColor: 'bg-slate-700 text-white' },
+];
+
+const INITIAL_LETTERS = [
+  {
+    id: 'LTR-001',
+    noSurat: '012/EXT-PR/SxC-SMG/B10/XII/2026',
+    namaSurat: 'Surat Permohonan Kerjasama Media Partner',
+    jenisSurat: 'Eksternal - PR',
+    kodeJenis: 'EXT-PR',
+    pengaju: 'Salsa Bila (Manager of PR)',
+    departemen: 'Marketing Communication',
+    tujuan: 'Head of Partnership - Suara Merdeka Network',
+    acara: 'SxC Semarang Grand Kick-Off & Talkshow',
+    tanggalAcara: '2027-01-24',
+    perihal: 'Permohonan Publikasi & Media Partner Acara Batch 10',
+    requestDate: '10-12-2026 14:20',
+    status: 'Selesai', // Draft | Pending Review | Revisi | Selesai | Ditolak | Anulir
+    step: 6,
+    catatanGensek: 'Approved. Nomor surat otomatis terbit & tersimpan di Drive Gensek.',
+    driveSynced: true,
+  },
+  {
+    id: 'LTR-002',
+    noSurat: '013/INT-HR/SxC-SMG/B10/XII/2026',
+    namaSurat: 'Surat Tugas Panitia First Gathering Batch 10',
+    jenisSurat: 'Internal - Surat Tugas',
+    kodeJenis: 'INT-HR',
+    pengaju: 'Kevin Wijaya (Manager of IR)',
+    departemen: 'Human Resources',
+    tujuan: 'Seluruh Pengurus StudentsxCEOs Semarang Batch 10',
+    acara: 'First Gathering & Welcoming Party Batch 10',
+    tanggalAcara: '2027-01-17',
+    perihal: 'Penugasan Kepanitiaan Internal Batch 10',
+    requestDate: '11-12-2026 09:45',
+    status: 'Selesai',
+    step: 6,
+    catatanGensek: 'Sudah sesuai format SOP Administrasi.',
+    driveSynced: true,
+  },
+  {
+    id: 'LTR-003',
+    noSurat: 'MENUNGGU ACC GENSEK',
+    namaSurat: 'Surat Peminjaman Booth Bazar Kampus UNDIP',
+    jenisSurat: 'Eksternal - Peminjaman',
+    kodeJenis: 'EXT-BA',
+    pengaju: 'Farhan Kamil (Assoc. Brand Activation)',
+    departemen: 'Marketing Communication',
+    tujuan: 'Wakil Dekan Sumber Daya FEB Universitas Diponegoro',
+    acara: 'SxC Roadshow & Offline Brand Activation',
+    tanggalAcara: '2027-01-20',
+    perihal: 'Permohonan Izin Tempat & Booth Aktivasi Offline',
+    requestDate: '12-12-2026 19:15',
+    status: 'Pending Review',
+    step: 3,
+    catatanGensek: '',
+    driveSynced: false,
+  },
+  {
+    id: 'LTR-004',
+    noSurat: 'MENUNGGU ACC GENSEK',
+    namaSurat: 'Proposal Sponsorship Platinum - Bank Jateng',
+    jenisSurat: 'Proposal Sponsor',
+    kodeJenis: 'PROP-FIN',
+    pengaju: 'Bima Sakti (Manager of Sponsorship)',
+    departemen: 'Finance',
+    tujuan: 'Divisi Corporate Secretary & CSR Bank Jateng',
+    acara: 'CEO Talks & Business Case Competition 2027',
+    tanggalAcara: '2027-02-14',
+    perihal: 'Pengajuan Kemitraan Sponsorship Utama (Rp 15.000.000)',
+    requestDate: '13-12-2026 01:30',
+    status: 'Pending Review',
+    step: 2,
+    catatanGensek: '',
+    driveSynced: false,
+  },
+];
+
+const INITIAL_DESIGNS = [
+  {
+    id: 'DSN-101',
+    judul: 'Poster Offline Booth & Flyer Brand Activation',
+    divisi: 'Brand Activation',
+    requester: 'Farhan Kamil',
+    jenisKonten: 'Poster A3 & X-Banner',
+    publishDate: '2026-12-22',
+    deadlineDesign: '2026-12-20',
+    brief: 'Desain eye-catching warna kuning-biru SxC dengan QR Code pendaftaran member & merchandise.',
+    referensi: 'https://dribbble.com/shots/event-booth-poster',
+    status: 'ACC CMO', // Review PR/Content | ACC CMO | Creative Production | QC & Selesai
+    picCreative: 'Tiara (Creative Media)',
+  },
+  {
+    id: 'DSN-102',
+    judul: 'Feeds Instagram: Meet The Board of Directors B10',
+    divisi: 'Human Resources (TA)',
+    requester: 'Alya Rahma',
+    jenisKonten: 'Instagram Carousel (6 Slide)',
+    publishDate: '2026-12-25',
+    deadlineDesign: '2026-12-23',
+    brief: 'Perkenalan CEO, GenSec, dan 4 Chief Batch 10 dengan elemen Tugu Muda & grid biru.',
+    referensi: 'https://behance.net/gallery/corporate-team-intro',
+    status: 'Creative Production',
+    picCreative: 'Gilang (Creative Media)',
+  },
+  {
+    id: 'DSN-103',
+    judul: 'Katalog Merchandise & Lanyard Batch 10',
+    divisi: 'Business Unit (Marketing Product)',
+    requester: 'Naufal (Manager BU)',
+    jenisKonten: 'Product Mockup & IG Story',
+    publishDate: '2026-12-28',
+    deadlineDesign: '2026-12-26',
+    brief: 'Katalog pre-order jaket varsity, lanyard, dan sticker pack SxC Semarang.',
+    referensi: 'https://pinterest.com/pin/merch-catalog',
+    status: 'Review PR/Content',
+    picCreative: 'Belum di-assign',
+  },
+];
+
+const INITIAL_HR_TASKS = [
+  {
+    id: 'TSK-01',
+    title: 'Batch 10 Culture & Leadership Reflection',
+    divisiTarget: 'Semua Departemen (Associates)',
+    pic: 'Manager of TD',
+    deadline: '2026-12-20',
+    submittedCount: 28,
+    totalTarget: 35,
+    userSubmitted: false,
+    userFile: '',
+  },
+  {
+    id: 'TSK-02',
+    title: 'KPI & OKR Individual Mapping Semester 1',
+    divisiTarget: 'All Managers & Associates',
+    pic: 'CHRO & Manager of IR',
+    deadline: '2026-12-24',
+    submittedCount: 19,
+    totalTarget: 35,
+    userSubmitted: true,
+    userFile: 'OKR_Farhan_Kamil_BA_B10.pdf',
+  },
+  {
+    id: 'TSK-03',
+    title: 'Offline Pitching Simulation Deck (Brand Activation)',
+    divisiTarget: 'Marketing - Brand Activation',
+    pic: 'Manager of Brand Activation',
+    deadline: '2026-12-27',
+    submittedCount: 4,
+    totalTarget: 6,
+    userSubmitted: false,
+    userFile: '',
+  },
+];
+
+const INITIAL_FINANCE_REPORTS = [
+  {
+    id: 'FIN-01',
+    periode: 'Desember 2026 (Minggu 1-2)',
+    judul: 'Laporan Kas Awal & Modal Business Unit Batch 10',
+    pemasukan: 8500000,
+    pengeluaran: 2150000,
+    status: 'Verified Audit',
+    uploadedBy: 'Dimas Saputra (CFO)',
+    date: '11-12-2026',
+  },
+  {
+    id: 'FIN-02',
+    periode: 'November 2026 (Transisi B9 -> B10)',
+    judul: 'Berita Acara Serah Terima Saldo Kas & Aset Logistik',
+    pemasukan: 5000000,
+    pengeluaran: 0,
+    status: 'Verified Audit',
+    uploadedBy: 'Dimas Saputra (CFO)',
+    date: '01-12-2026',
+  },
+];
+
+const ORGANOGRAM_MEMBERS = [
+  { name: 'Bagas Mahendra', role: 'Chief Executive Officer (CEO)', dept: 'Executive', level: 'C-Level', access: 'Full Access All Modules' },
+  { name: 'Nadia Putri', role: 'General Secretary', dept: 'Secretariat', level: 'C-Level', access: 'Full Access + Approve/Numbering Surat' },
+  { name: 'Alya Rahma', role: 'Chief Human Resources Officer (CHRO)', dept: 'Human Resources', level: 'Chief', access: 'HR Dept + Submit Surat/Design' },
+  { name: 'Reza Alamsyah', role: 'Chief Operating Officer (COO)', dept: 'Operations', level: 'Chief', access: 'Ops Dept + SOP & Logistic' },
+  { name: 'Raka Pratama', role: 'Chief Marketing Officer (CMO)', dept: 'Marketing Comm', level: 'Chief', access: 'Marcom Dept + ACC Design & Calendar' },
+  { name: 'Dimas Saputra', role: 'Chief Financial Officer (CFO)', dept: 'Finance', level: 'Chief', access: 'Finance Dept + Transparansi Dana' },
+  { name: 'Kevin Wijaya', role: 'Manager of IR / TD / TA', dept: 'Human Resources', level: 'Manager', access: 'Create HR Tasks & Review Divisi' },
+  { name: 'Salsa Bila', role: 'Manager of PR / Content / Creative / Brand Activation', dept: 'Marketing Comm', level: 'Manager', access: 'Review Design Request & Manage Divisi' },
+  { name: 'Bima Sakti', role: 'Manager of Sponsorship & Business Unit', dept: 'Finance', level: 'Manager', access: 'Input Sponsorship, Logistic & Product' },
+  { name: 'Farhan Kamil', role: 'Associates (IR, TA, TD, Ops, Content, Creative, PR, Brand Activation, Sponsorship)', dept: 'All Divisions', level: 'Associate', access: 'Ajukan Surat, Request Design, Upload Tugas' },
+];
+
+export default function App() {
+  // Navigation & Active Persona State
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [currentRoleId, setCurrentRoleId] = useState('GENSEK_CEO');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // App Stateful Data
+  const [letters, setLetters] = useState(INITIAL_LETTERS);
+  const [designs, setDesigns] = useState(INITIAL_DESIGNS);
+  const [hrTasks, setHrTasks] = useState(INITIAL_HR_TASKS);
+  const [financeReports, setFinanceReports] = useState(INITIAL_FINANCE_REPORTS);
+  const [minLeadDays, setMinLeadDays] = useState(7); // SOP H-7 dinamis
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Modals & Drawers
+  const [isNewLetterOpen, setIsNewLetterOpen] = useState(false);
+  const [previewLetter, setPreviewLetter] = useState(null);
+  const [isNewDesignOpen, setIsNewDesignOpen] = useState(false);
+  const [marcomSubTab, setMarcomSubTab] = useState('queue'); // 'queue' | 'calendar'
+  const [isNewTaskOpen, setIsNewTaskOpen] = useState(false);
+  const [isNewFinanceOpen, setIsNewFinanceOpen] = useState(false);
+
+  // Toast Notification Queue
+  const [toasts, setToasts] = useState([]);
+
+  const activeRole = useMemo(
+    () => ROLES.find((r) => r.id === currentRoleId) || ROLES[0],
+    [currentRoleId]
+  );
+
+  const triggerToast = (title, desc, type = 'success') => {
+    const id = Date.now() + Math.random();
+    setToasts((prev) => [...prev, { id, title, desc, type }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4500);
+  };
+
+  // --- FORM STATES ---
+  const [letterForm, setLetterForm] = useState({
+    namaSurat: '',
+    jenisSurat: 'Eksternal - Peminjaman',
+    kodeJenis: 'EXT-OPS',
+    tujuan: '',
+    acara: '',
+    tanggalAcara: '2027-01-25',
+    perihal: '',
+  });
+
+  const [designForm, setDesignForm] = useState({
+    judul: '',
+    divisi: 'Brand Activation',
+    jenisKonten: 'Poster & Flyer Bazar',
+    publishDate: '2026-12-25',
+    brief: '',
+    referensi: '',
+  });
+
+  const [taskForm, setTaskForm] = useState({
+    title: '',
+    divisiTarget: 'Semua Departemen (Associates)',
+    deadline: '2026-12-30',
+  });
+
+  const [financeForm, setFinanceForm] = useState({
+    periode: 'Desember 2026 (Minggu 3)',
+    judul: '',
+    pemasukan: '',
+    pengeluaran: '',
+  });
+
+  // --- HANDLERS: LETTERS (GENERAL SECRETARY) ---
+  const handleCreateLetter = (e) => {
+    e.preventDefault();
+    const newId = `LTR-00${letters.length + 1}`;
+    const newEntry = {
+      id: newId,
+      noSurat: 'MENUNGGU ACC GENSEK',
+      namaSurat: letterForm.namaSurat || 'Surat Permohonan Kegiatan',
+      jenisSurat: letterForm.jenisSurat,
+      kodeJenis: letterForm.kodeJenis,
+      pengaju: activeRole.name,
+      departemen: activeRole.dept,
+      tujuan: letterForm.tujuan || 'Instansi / Mitra Terkait',
+      acara: letterForm.acara || 'Program Kerja Batch 10',
+      tanggalAcara: letterForm.tanggalAcara,
+      perihal: letterForm.perihal || 'Permohonan Kerjasama / Perizinan',
+      requestDate: '13-12-2026 02:54',
+      status: 'Pending Review',
+      step: 2,
+      catatanGensek: '',
+      driveSynced: false,
+    };
+    setLetters([newEntry, ...letters]);
+    setIsNewLetterOpen(false);
+    setLetterForm({
+      namaSurat: '',
+      jenisSurat: 'Eksternal - Peminjaman',
+      kodeJenis: 'EXT-OPS',
+      tujuan: '',
+      acara: '',
+      tanggalAcara: '2027-01-25',
+      perihal: '',
+    });
+    triggerToast(
+      'Pengajuan Surat Terkirim!',
+      'Notifikasi Email & WhatsApp otomatis dikirim ke General Secretary untuk review.',
+      'info'
+    );
+  };
+
+  const handleApproveLetter = (id) => {
+    const nextNum = String(13 + letters.filter((l) => l.status === 'Selesai').length).padStart(3, '0');
+    setLetters((prev) =>
+      prev.map((l) => {
+        if (l.id !== id) return l;
+        const generatedNo = `${nextNum}/${l.kodeJenis}/SxC-SMG/B10/XII/2026`;
+        const updated = {
+          ...l,
+          noSurat: generatedNo,
+          status: 'Selesai',
+          step: 6,
+          catatanGensek: 'Approved by GenSec. TTD Digital & Nomor Surat terbit.',
+          driveSynced: true,
+        };
+        if (previewLetter?.id === id) setPreviewLetter(updated);
+        return updated;
+      })
+    );
+    triggerToast(
+      'Surat Disetujui & Nomor Terbit!',
+      'PDF bertanda tangan digital otomatis di-upload ke Google Drive SxC & notifikasi dikirim ke pengaju.',
+      'success'
+    );
+  };
+
+  const handleRejectOrAnulir = (id, newStatus) => {
+    setLetters((prev) =>
+      prev.map((l) =>
+        l.id === id
+          ? {
+              ...l,
+              status: newStatus,
+              step: newStatus === 'Revisi' ? 2 : 0,
+              catatanGensek:
+                newStatus === 'Revisi'
+                  ? 'Mohon perbaiki nama jabatan tujuan & lampiran tanggal acara.'
+                  : `Dokumen di-${newStatus.toLowerCase()} oleh General Secretary.`,
+            }
+          : l
+      )
+    );
+    triggerToast(
+      `Status Surat: ${newStatus}`,
+      `Status diperbarui dan pemberitahuan otomatis dikirim ke pengaju.`,
+      'warning'
+    );
+  };
+
+  // --- HANDLERS: MARCOM DESIGN REQUEST ---
+  const daysUntilPublish = useMemo(() => {
+    const today = new Date('2026-12-13');
+    const target = new Date(designForm.publishDate);
+    const diff = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+    return diff;
+  }, [designForm.publishDate]);
+
+  const handleCreateDesign = (e) => {
+    e.preventDefault();
+    const newDsn = {
+      id: `DSN-${101 + designs.length}`,
+      judul: designForm.judul,
+      divisi: designForm.divisi,
+      requester: activeRole.name,
+      jenisKonten: designForm.jenisKonten,
+      publishDate: designForm.publishDate,
+      deadlineDesign: designForm.publishDate,
+      brief: designForm.brief,
+      referensi: designForm.referensi || 'https://drive.google.com/sxc-ref',
+      status: 'Review PR/Content',
+      picCreative: 'Menunggu ACC CMO',
+    };
+    setDesigns([newDsn, ...designs]);
+    setIsNewDesignOpen(false);
+    setDesignForm({
+      judul: '',
+      divisi: 'Brand Activation',
+      jenisKonten: 'Poster & Flyer Bazar',
+      publishDate: '2026-12-25',
+      brief: '',
+      referensi: '',
+    });
+    triggerToast(
+      'Design Request Masuk Antrean!',
+      'Slot kalender dikunci & template konfirmasi WhatsApp ke PIC Marcom siap dikirim.',
+      'success'
+    );
+  };
+
+  const advanceDesignStatus = (id) => {
+    const flow = ['Review PR/Content', 'ACC CMO', 'Creative Production', 'QC & Selesai'];
+    setDesigns((prev) =>
+      prev.map((d) => {
+        if (d.id !== id) return d;
+        const idx = flow.indexOf(d.status);
+        const nextStatus = idx < flow.length - 1 ? flow[idx + 1] : 'QC & Selesai';
+        return {
+          ...d,
+          status: nextStatus,
+          picCreative: nextStatus === 'ACC CMO' ? 'Tiara (Creative Media)' : d.picCreative,
+        };
+      })
+    );
+    triggerToast('Workflow Marcom Diperbarui', 'Status produksi desain berhasil dinaikkan ke tahap berikutnya.', 'info');
+  };
+
+  // --- HANDLERS: HR TASKS ---
+  const handleSubmitHrTask = (taskId) => {
+    setHrTasks((prev) =>
+      prev.map((t) =>
+        t.id === taskId
+          ? {
+              ...t,
+              userSubmitted: true,
+              submittedCount: t.userSubmitted ? t.submittedCount : t.submittedCount + 1,
+              userFile: `Submission_${activeRole.name.split(' ')[0]}_B10.pdf`,
+            }
+          : t
+      )
+    );
+    triggerToast(
+      'Tugas Berhasil Di-upload!',
+      'File tersinkronisasi otomatis ke Google Drive HRD Batch 10.',
+      'success'
+    );
+  };
+
+  const handleCreateHrTask = (e) => {
+    e.preventDefault();
+    setHrTasks([
+      {
+        id: `TSK-0${hrTasks.length + 1}`,
+        title: taskForm.title,
+        divisiTarget: taskForm.divisiTarget,
+        pic: activeRole.name,
+        deadline: taskForm.deadline,
+        submittedCount: 0,
+        totalTarget: 35,
+        userSubmitted: false,
+        userFile: '',
+      },
+      ...hrTasks,
+    ]);
+    setIsNewTaskOpen(false);
+    setTaskForm({ title: '', divisiTarget: 'Semua Departemen (Associates)', deadline: '2026-12-30' });
+    triggerToast('Program Tugas HR Dibuat!', 'Seluruh target member mendapatkan notifikasi deadline baru.', 'success');
+  };
+
+  // --- HANDLERS: FINANCE ---
+  const handleCreateFinanceReport = (e) => {
+    e.preventDefault();
+    setFinanceReports([
+      {
+        id: `FIN-0${financeReports.length + 1}`,
+        periode: financeForm.periode,
+        judul: financeForm.judul,
+        pemasukan: Number(financeForm.pemasukan) || 0,
+        pengeluaran: Number(financeForm.pengeluaran) || 0,
+        status: 'Verified Audit',
+        uploadedBy: activeRole.name,
+        date: '13-12-2026',
+      },
+      ...financeReports,
+    ]);
+    setIsNewFinanceOpen(false);
+    setFinanceForm({ periode: 'Desember 2026 (Minggu 3)', judul: '', pemasukan: '', pengeluaran: '' });
+    triggerToast(
+      'Laporan Transparansi Dipublikasikan!',
+      'Dokumen tersimpan di Google Drive Finance & dapat dilihat seluruh pengurus Batch 10.',
+      'success'
+    );
+  };
+
+  // --- DERIVED STATS ---
+  const pendingLettersCount = letters.filter((l) => l.status === 'Pending Review').length;
+  const activeDesignsCount = designs.filter((d) => d.status !== 'QC & Selesai').length;
+  const totalKas = financeReports.reduce((acc, item) => acc + (item.pemasukan - item.pengeluaran), 0);
+
+  const navItems = [
+    { id: 'dashboard', label: 'Dashboard Overview', icon: LayoutDashboard },
+    { id: 'gensek', label: 'General Secretary', icon: FileText, badge: pendingLettersCount || null },
+    { id: 'marcom', label: 'Marketing Comm', icon: Palette, badge: activeDesignsCount || null },
+    { id: 'hr', label: 'Human Resources', icon: Users },
+    { id: 'finance', label: 'Finance & Transparency', icon: Wallet },
+    { id: 'ops', label: 'Operations & SOP', icon: ClipboardCheck },
+    { id: 'rbac', label: 'Organogram & RBAC', icon: ShieldCheck },
+  ];
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col lg:flex-row font-sans">
+      {/* TOAST NOTIFICATIONS */}
+      <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0">
+        {toasts.map((t) => (
+          <div
+            key={t.id}
+            className="pointer-events-auto bg-slate-900 text-white rounded-xl p-4 shadow-2xl border border-slate-700 flex items-start gap-3 animate-fade-in"
+          >
+            <div className={`p-1.5 rounded-lg mt-0.5 ${
+              t.type === 'success' ? 'bg-emerald-500/20 text-emerald-400' :
+              t.type === 'warning' ? 'bg-amber-500/20 text-amber-400' : 'bg-sky-500/20 text-sky-400'
+            }`}>
+              <Bell className="w-4 h-4" />
+            </div>
+            <div className="flex-1 text-xs">
+              <p className="font-bold text-sm text-white">{t.title}</p>
+              <p className="text-slate-300 mt-0.5 leading-relaxed">{t.desc}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* MOBILE HEADER */}
+      <div className="lg:hidden bg-[#00529C] text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-md">
+        <SxCLogo light />
+        <button
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          className="p-2 rounded-lg bg-white/10 hover:bg-white/20"
+        >
+          {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+        </button>
+      </div>
+
+      {/* SIDEBAR NAVIGATION */}
+      <aside
+        className={`fixed lg:static inset-y-0 left-0 z-40 w-72 bg-white border-r border-slate-200 flex flex-col justify-between transition-transform duration-200 ease-in-out ${
+          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        }`}
+      >
+        <div>
+          <div className="p-5 border-b border-slate-100 hidden lg:block">
+            <SxCLogo />
+          </div>
+
+          {/* Active User Profile Card */}
+          <div className="p-4 mx-3 mt-4 rounded-xl bg-gradient-to-br from-[#00529C] to-[#0077C8] text-white shadow-md">
+            <div className="flex items-center justify-between">
+              <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${activeRole.badgeColor}`}>
+                {activeRole.id}
+              </span>
+              <span className="flex items-center gap-1 text-[11px] text-sky-100">
+                <FolderSync className="w-3.5 h-3.5 text-amber-300" /> Drive Connected
+              </span>
+            </div>
+            <p className="font-bold text-sm mt-2 truncate">{activeRole.name}</p>
+            <p className="text-xs text-sky-100 truncate">{activeRole.dept}</p>
+          </div>
+
+          {/* Navigation Menu */}
+          <nav className="p-3 space-y-1 mt-2">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => {
+                    setActiveTab(item.id);
+                    setMobileMenuOpen(false);
+                  }}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
+                    isActive
+                      ? 'bg-[#00529C] text-white shadow-sm'
+                      : 'text-slate-600 hover:bg-blue-50/70 hover:text-[#00529C]'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <Icon className={`w-4 h-4 ${isActive ? 'text-amber-300' : 'text-slate-400'}`} />
+                    <span>{item.label}</span>
+                  </div>
+                  {item.badge && (
+                    <span
+                      className={`text-xs font-bold px-2 py-0.5 rounded-full ${
+                        isActive ? 'bg-amber-400 text-slate-900' : 'bg-amber-100 text-amber-800'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Bottom Environment Info */}
+        <div className="p-4 border-t border-slate-100 text-xs text-slate-500">
+          <div className="flex items-center justify-between font-medium text-slate-700">
+            <span>SxC Internal ERP v1.0</span>
+            <span className="text-emerald-600 font-bold">● Online</span>
+          </div>
+          <p className="mt-1 text-[11px] text-slate-400">
+            Ready for Vercel + Supabase + Google Drive API
+          </p>
+        </div>
+      </aside>
+
+      {/* MAIN CONTENT AREA */}
+      <div className="flex-1 flex flex-col min-w-0">
+        {/* TOP BAR WITH LIVE ROLE SIMULATOR */}
+        <header className="bg-white border-b border-slate-200 px-4 sm:px-8 py-3.5 sticky top-0 z-20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 className="text-lg font-extrabold text-slate-900 tracking-tight">
+              {navItems.find((n) => n.id === activeTab)?.label}
+            </h1>
+            <p className="text-xs text-slate-500">
+              StudentsxCEOs Semarang Chapter • Batch 10 Integrated Workspace
+            </p>
+          </div>
+
+          {/* Interactive Role Switcher */}
+          <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl">
+            <Sliders className="w-4 h-4 text-amber-600 shrink-0" />
+            <span className="text-xs font-bold text-amber-900 whitespace-nowrap">Simulasi Role:</span>
+            <select
+              value={currentRoleId}
+              onChange={(e) => {
+                setCurrentRoleId(e.target.value);
+                triggerToast(
+                  'Role Akun Diganti',
+                  `Sekarang lo login sebagai ${ROLES.find((r) => r.id === e.target.value)?.label}. Hak akses otomatis disesuaikan.`,
+                  'info'
+                );
+              }}
+              className="bg-white border border-amber-300 text-slate-800 text-xs font-bold rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#00529C]"
+            >
+              {ROLES.map((role) => (
+                <option key={role.id} value={role.id}>
+                  {role.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </header>
+
+        {/* DYNAMIC MODULE VIEWPORT */}
+        <main className="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto space-y-6">
+          {/* ==================== 1. DASHBOARD OVERVIEW ==================== */}
+          {activeTab === 'dashboard' && (
+            <div className="space-y-6">
+              {/* Hero Welcome Banner */}
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#00529C] via-[#0077C8] to-sky-500 p-6 sm:p-8 text-white shadow-lg">
+                <div className="relative z-10 max-w-2xl">
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold uppercase tracking-wider mb-3">
+                    <Sparkles className="w-3.5 h-3.5" /> Kick-Off Januari • Batch 10
+                  </div>
+                  <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
+                    Learn, Share, Impact!
+                  </h2>
+                  <p className="text-sky-100 text-sm mt-2 leading-relaxed">
+                    Halo <span className="font-bold text-white">{activeRole.name}</span>! Semua pengajuan surat Gensek, antrean desain Marcom (termasuk divisi baru <span className="underline decoration-amber-300">Brand Activation</span>), tugas HR, dan transparansi kas Finance terpusat dan terhubung ke Google Drive SxC Semarang.
+                  </p>
+                  <div className="flex flex-wrap gap-3 mt-5">
+                    <button
+                      onClick={() => {
+                        setActiveTab('gensek');
+                        setIsNewLetterOpen(true);
+                      }}
+                      className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow-md transition"
+                    >
+                      <Plus className="w-4 h-4" /> Ajukan Surat / Proposal
+                    </button>
+                    <button
+                      onClick={() => {
+                        setActiveTab('marcom');
+                        setIsNewDesignOpen(true);
+                      }}
+                      className="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs sm:text-sm flex items-center gap-2 backdrop-blur-sm transition"
+                    >
+                      <Palette className="w-4 h-4 text-amber-300" /> Request Desain Marcom
+                    </button>
+                  </div>
+                </div>
+                {/* Decorative Grid Pattern */}
+                <div className="hidden md:block absolute right-6 bottom-0 opacity-20">
+                  <Building2 className="w-44 h-44 text-white" />
+                </div>
+              </div>
+
+              {/* KPI Summary Cards */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div
+                  onClick={() => setActiveTab('gensek')}
+                  className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-[#0077C8] cursor-pointer transition"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-500 uppercase">Surat Pending ACC</span>
+                    <div className="p-2 rounded-xl bg-amber-50 text-amber-600">
+                      <FileText className="w-5 h-5" />
+                    </div>
+                  </div>
+                  <p className="text-3xl font-black text-slate-900 mt-3">{pendingLettersCount}</p>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Total <span className="font-bold text-[#00529C]">{letters.length} dokumen</span> di arsip Drive
+                  </p>
+                </div>
+
+                <div
+                  onClick={() => setActiveTab('marcom')}
+                  className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-[#0077C8] cursor-pointer transition"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-500 uppercase">Antrean Desain Marcom</span>
+                    <div className="p-2 rounded-xl bg-sky-50 text-[#0077C8]">
+                      <Palette className="w-5 h-5" />
+                    </div>
+                  </div>
+                  <p className="text-3xl font-black text-slate-900 mt-3">{activeDesignsCount}</p>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Aturan aktif: <span className="font-bold text-amber-600">Minimal H-{minLeadDays}</span>
+                  </p>
+                </div>
+
+                <div
+                  onClick={() => setActiveTab('hr')}
+                  className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-[#0077C8] cursor-pointer transition"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-500 uppercase">Program Tugas HR</span>
+                    <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
+                      <Users className="w-5 h-5" />
+                    </div>
+                  </div>
+                  <p className="text-3xl font-black text-slate-900 mt-3">{hrTasks.length}</p>
+                  <p className="text-xs text-slate-500 mt-1">
+                    IR, Talent Dev (TD), & Talent Acq (TA)
+                  </p>
+                </div>
+
+                <div
+                  onClick={() => setActiveTab('finance')}
+                  className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:border-[#0077C8] cursor-pointer transition"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-500 uppercase">Saldo Kas Transparansi</span>
+                    <div className="p-2 rounded-xl bg-emerald-50 text-emerald-600">
+                      <Wallet className="w-5 h-5" />
+                    </div>
+                  </div>
+                  <p className="text-2xl font-black text-slate-900 mt-3">
+                    Rp {totalKas.toLocaleString('id-ID')}
+                  </p>
+                  <p className="text-xs text-emerald-600 font-semibold mt-1">
+                    ✓ Audited & Open for Batch 10
+                  </p>
+                </div>
+              </div>
+
+              {/* Recent Activity Split */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Recent Letters */}
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="font-extrabold text-slate-900 flex items-center gap-2">
+                      <FileText className="w-4 h-4 text-[#00529C]" /> Status Persuratan Terbaru
+                    </h3>
+                    <button
+                      onClick={() => setActiveTab('gensek')}
+                      className="text-xs font-bold text-[#0077C8] hover:underline flex items-center gap-1"
+                    >
+                      Lihat Semua <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <div className="space-y-3">
+                    {letters.slice(0, 3).map((ltr) => (
+                      <div
+                        key={ltr.id}
+                        className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-mono font-bold text-[#00529C] truncate">{ltr.noSurat}</p>
+                          <p className="text-sm font-bold text-slate-800 truncate mt-0.5">{ltr.namaSurat}</p>
+                          <p className="text-xs text-slate-500">{ltr.pengaju}</p>
+                        </div>
+                        <span
+                          className={`shrink-0 text-xs font-bold px-2.5 py-1 rounded-full ${
+                            ltr.status === 'Selesai'
+                              ? 'bg-emerald-100 text-emerald-700'
+                              : ltr.status === 'Pending Review'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-rose-100 text-rose-700'
+                          }`}
+                        >
+                          {ltr.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Recent Design Requests */}
+                <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="font-extrabold text-slate-900 flex items-center gap-2">
+                      <Palette className="w-4 h-4 text-[#00529C]" /> Antrean Kreatif & Brand Activation
+                    </h3>
+                    <button
+                      onClick={() => setActiveTab('marcom')}
+                      className="text-xs font-bold text-[#0077C8] hover:underline flex items-center gap-1"
+                    >
+                      Buka Kalender <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <div className="space-y-3">
+                    {designs.slice(0, 3).map((dsn) => (
+                      <div
+                        key={dsn.id}
+                        className="p-3.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-100 text-[#00529C]">
+                              {dsn.divisi}
+                            </span>
+                            <span className="text-xs text-slate-400">Publish: {dsn.publishDate}</span>
+                          </div>
+                          <p className="text-sm font-bold text-slate-800 truncate mt-1">{dsn.judul}</p>
+                        </div>
+                        <span className="shrink-0 text-xs font-bold px-2.5 py-1 rounded-full bg-sky-100 text-sky-800">
+                          {dsn.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ==================== 2. GENERAL SECRETARY MODULE (FEB ONE STYLE) ==================== */}
+          {activeTab === 'gensek' && (
+            <div className="space-y-5">
+              {/* Top Action Bar */}
+              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="relative flex-1 max-w-md">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    placeholder="Cari nomor surat, nama surat, atau divisi..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#00529C]"
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setIsNewLetterOpen(true)}
+                    className="px-4 py-2.5 rounded-xl bg-[#00529C] hover:bg-[#003f7a] text-white font-bold text-sm flex items-center gap-2 shadow-sm transition"
+                  >
+                    <Plus className="w-4 h-4 text-amber-300" /> Ajukan Surat / Proposal
+                  </button>
+                </div>
+              </div>
+
+              {/* RBAC Hint Banner */}
+              {currentRoleId !== 'GENSEK_CEO' && (
+                <div className="bg-blue-50 border border-blue-200 rounded-xl p-3.5 flex items-center justify-between gap-3 text-xs text-[#00529C]">
+                  <p>
+                    <span className="font-bold">Info Hak Akses ({activeRole.label}):</span> Lo dapat mengajukan surat baru dan melihat preview template. Untuk mengetes tombol <span className="font-bold">Approve & Terbitkan Nomor Surat Otomatis</span>, ubah Simulasi Role di pojok kanan atas ke <span className="font-bold underline">CEO / General Secretary</span>.
+                  </p>
+                </div>
+              )}
+
+              {/* FEB ONE Inspired Data Table */}
+              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">
+                        <th className="py-3.5 px-4">No</th>
+                        <th className="py-3.5 px-4">No Surat</th>
+                        <th className="py-3.5 px-4">Nama Surat & Pengaju</th>
+                        <th className="py-3.5 px-4">Jenis</th>
+                        <th className="py-3.5 px-4">Request Date</th>
+                        <th className="py-3.5 px-4">Status Workflow</th>
+                        <th className="py-3.5 px-4 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-sm">
+                      {letters
+                        .filter(
+                          (l) =>
+                            l.namaSurat.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            l.noSurat.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            l.pengaju.toLowerCase().includes(searchQuery.toLowerCase())
+                        )
+                        .map((ltr, index) => (
+                          <tr key={ltr.id} className="hover:bg-slate-50/80 transition">
+                            <td className="py-4 px-4 font-semibold text-slate-500">{index + 1}</td>
+                            <td className="py-4 px-4">
+                              <span
+                                className={`font-mono text-xs font-bold px-2.5 py-1 rounded-lg ${
+                                  ltr.status === 'Selesai'
+                                    ? 'bg-blue-50 text-[#00529C] border border-blue-200'
+                                    : 'bg-amber-50 text-amber-800 border border-amber-200'
+                                }`}
+                              >
+                                {ltr.noSurat}
+                              </span>
+                            </td>
+                            <td className="py-4 px-4">
+                              <p className="font-bold text-slate-900">{ltr.namaSurat}</p>
+                              <p className="text-xs text-slate-500 mt-0.5">{ltr.pengaju}</p>
+                            </td>
+                            <td className="py-4 px-4 text-xs font-semibold text-slate-600">
+                              {ltr.jenisSurat}
+                            </td>
+                            <td className="py-4 px-4 text-xs text-slate-500 whitespace-nowrap">
+                              {ltr.requestDate}
+                            </td>
+                            <td className="py-4 px-4">
+                              {/* FEB ONE Style Step Indicators (1 to 6) */}
+                              <div className="space-y-1.5">
+                                <span
+                                  className={`inline-block text-xs font-extrabold px-2.5 py-0.5 rounded-md ${
+                                    ltr.status === 'Selesai'
+                                      ? 'bg-emerald-500 text-white'
+                                      : ltr.status === 'Pending Review'
+                                      ? 'bg-amber-400 text-slate-950'
+                                      : ltr.status === 'Revisi'
+                                      ? 'bg-orange-500 text-white'
+                                      : 'bg-rose-500 text-white'
+                                  }`}
+                                >
+                                  {ltr.status}
+                                </span>
+                                <div className="flex items-center gap-1">
+                                  {[1, 2, 3, 4, 5, 6].map((s) => (
+                                    <span
+                                      key={s}
+                                      className={`w-4 h-4 rounded-full text-[10px] font-bold flex items-center justify-center ${
+                                        s <= ltr.step
+                                          ? 'bg-emerald-500 text-white'
+                                          : 'bg-slate-200 text-slate-500'
+                                      }`}
+                                    >
+                                      {s}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            </td>
+                            <td className="py-4 px-4 text-right">
+                              <div className="flex items-center justify-end gap-1.5 flex-wrap">
+                                {/* Preview PDF Button */}
+                                <button
+                                  onClick={() => setPreviewLetter(ltr)}
+                                  title="Preview Dokumen"
+                                  className="p-2 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-[#00529C] transition"
+                                >
+                                  <Eye className="w-4 h-4" />
+                                </button>
+
+                                {/* Download Button (Active when Selesai) */}
+                                {ltr.status === 'Selesai' && (
+                                  <button
+                                    onClick={() =>
+                                      triggerToast(
+                                        'Mengunduh PDF Final...',
+                                        `${ltr.noSurat}.pdf beserta tanda tangan digital berhasil diunduh.`,
+                                        'success'
+                                      )
+                                    }
+                                    title="Download PDF Final"
+                                    className="p-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition"
+                                  >
+                                    <Download className="w-4 h-4" />
+                                  </button>
+                                )}
+
+                                {/* GENSEK / CEO APPROVAL ACTIONS */}
+                                {currentRoleId === 'GENSEK_CEO' && ltr.status === 'Pending Review' && (
+                                  <>
+                                    <button
+                                      onClick={() => handleApproveLetter(ltr.id)}
+                                      className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 shadow-sm"
+                                    >
+                                      <Check className="w-3.5 h-3.5" /> ACC
+                                    </button>
+                                    <button
+                                      onClick={() => handleRejectOrAnulir(ltr.id, 'Revisi')}
+                                      className="px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-bold"
+                                    >
+                                      Revisi
+                                    </button>
+                                  </>
+                                )}
+
+                                {/* Anulir Button (FEB ONE Style) */}
+                                {currentRoleId === 'GENSEK_CEO' && ltr.status === 'Selesai' && (
+                                  <button
+                                    onClick={() => handleRejectOrAnulir(ltr.id, 'Anulir')}
+                                    className="px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-500 text-slate-950 text-xs font-extrabold"
+                                  >
+                                    Anulir
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ==================== 3. MARKETING COMMUNICATION MODULE ==================== */}
+          {activeTab === 'marcom' && (
+            <div className="space-y-5">
+              {/* Top Controls & SOP H-7 Config */}
+              <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="flex items-center gap-2 bg-slate-100 p-1 rounded-xl w-fit">
+                  <button
+                    onClick={() => setMarcomSubTab('queue')}
+                    className={`px-4 py-2 rounded-lg text-xs font-extrabold transition ${
+                      marcomSubTab === 'queue'
+                        ? 'bg-[#00529C] text-white shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Antrean Design Request ({designs.length})
+                  </button>
+                  <button
+                    onClick={() => setMarcomSubTab('calendar')}
+                    className={`px-4 py-2 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition ${
+                      marcomSubTab === 'calendar'
+                        ? 'bg-[#00529C] text-white shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <CalendarIcon className="w-3.5 h-3.5" /> Kalender Publikasi
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  {/* Dynamic SOP H-X Switcher for CMO */}
+                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs">
+                    <Clock className="w-4 h-4 text-amber-600" />
+                    <span className="font-bold text-amber-950">Aturan SOP Deadline:</span>
+                    <select
+                      disabled={currentRoleId !== 'CMO' && currentRoleId !== 'GENSEK_CEO'}
+                      value={minLeadDays}
+                      onChange={(e) => setMinLeadDays(Number(e.target.value))}
+                      className="bg-white border border-amber-300 rounded px-1.5 py-0.5 font-extrabold text-slate-900"
+                    >
+                      <option value={3}>Min. H-3</option>
+                      <option value={5}>Min. H-5</option>
+                      <option value={7}>Min. H-7 (Default)</option>
+                      <option value={10}>Min. H-10</option>
+                    </select>
+                  </div>
+
+                  <button
+                    onClick={() => setIsNewDesignOpen(true)}
+                    className="px-4 py-2.5 rounded-xl bg-[#00529C] hover:bg-[#003f7a] text-white font-bold text-sm flex items-center gap-2 shadow-sm"
+                  >
+                    <Plus className="w-4 h-4 text-amber-300" /> Buat Design Request
+                  </button>
+                </div>
+              </div>
+
+              {marcomSubTab === 'queue' ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {designs.map((dsn) => (
+                    <div
+                      key={dsn.id}
+                      className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between hover:border-[#0077C8] transition"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-blue-50 text-[#00529C]">
+                            {dsn.divisi}
+                          </span>
+                          <span className="text-xs font-bold text-slate-400">{dsn.id}</span>
+                        </div>
+                        <h3 className="font-extrabold text-slate-900 text-base mt-3">{dsn.judul}</h3>
+                        <p className="text-xs text-slate-500 mt-1">
+                          Requester: <span className="font-semibold text-slate-700">{dsn.requester}</span> • {dsn.jenisKonten}
+                        </p>
+
+                        <div className="mt-3 p-3 rounded-xl bg-slate-50 text-xs text-slate-600 leading-relaxed">
+                          "{dsn.brief}"
+                        </div>
+
+                        <div className="mt-3 flex items-center justify-between text-xs">
+                          <span className="text-slate-500">
+                            Target Publish: <strong className="text-slate-800">{dsn.publishDate}</strong>
+                          </span>
+                          <a
+                            href={dsn.referensi}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[#0077C8] font-bold flex items-center gap-1 hover:underline"
+                          >
+                            Referensi <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </div>
+                      </div>
+
+                      <div className="mt-5 pt-4 border-t border-slate-100 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-bold text-slate-400 uppercase">Status Workflow</span>
+                          <span
+                            className={`text-xs font-extrabold px-2.5 py-1 rounded-full ${
+                              dsn.status === 'QC & Selesai'
+                                ? 'bg-emerald-100 text-emerald-700'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {dsn.status}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          {(currentRoleId === 'CMO' || currentRoleId === 'GENSEK_CEO') &&
+                            dsn.status !== 'QC & Selesai' && (
+                              <button
+                                onClick={() => advanceDesignStatus(dsn.id)}
+                                className="flex-1 py-2 px-3 rounded-xl bg-[#00529C] hover:bg-[#003f7a] text-white text-xs font-bold transition"
+                              >
+                                ACC / Next Stage →
+                              </button>
+                            )}
+                          <button
+                            onClick={() =>
+                              triggerToast(
+                                'Pesan Konfirmasi WhatsApp Siap!',
+                                `Format otomatis: "Halo tim Marcom SxC, izin konfirmasi Design Request [${dsn.id} - ${dsn.judul}] untuk publish tgl ${dsn.publishDate}."`,
+                                'info'
+                              )
+                            }
+                            className="py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold flex items-center justify-center gap-1.5"
+                          >
+                            <MessageSquare className="w-3.5 h-3.5" /> Konfirmasi WA
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                /* Editorial & Activation Calendar View */
+                <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <h3 className="font-extrabold text-slate-900 text-lg">
+                        Kalender Publikasi & Brand Activation — Desember 2026
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        Seluruh pengurus dapat melihat kepadatan jadwal konten IG & event offline sebelum mengajukan request.
+                      </p>
+                    </div>
+                    <span className="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-900">
+                      Aturan Aktif: Min. H-{minLeadDays}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-7 gap-2 text-center text-xs font-extrabold text-slate-400 mb-2">
+                    {['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'].map((d) => (
+                      <div key={d} className="py-1">{d}</div>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-7 gap-2">
+                    {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => {
+                      const dateStr = `2026-12-${String(day).padStart(2, '0')}`;
+                      const dayEvents = designs.filter((d) => d.publishDate === dateStr);
+                      const isToday = day === 13;
+                      return (
+                        <div
+                          key={day}
+                          className={`min-h-[84px] p-2 rounded-xl border text-left transition ${
+                            isToday
+                              ? 'border-[#00529C] bg-blue-50/40'
+                              : dayEvents.length > 0
+                              ? 'border-amber-300 bg-amber-50/30'
+                              : 'border-slate-100 bg-slate-50/50'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span
+                              className={`text-xs font-extrabold ${
+                                isToday
+                                  ? 'bg-[#00529C] text-white w-5 h-5 rounded-full flex items-center justify-center'
+                                  : 'text-slate-700'
+                              }`}
+                            >
+                              {day}
+                            </span>
+                            {isToday && <span className="text-[9px] font-bold text-[#00529C]">Hari Ini</span>}
+                          </div>
+                          <div className="mt-1.5 space-y-1">
+                            {dayEvents.map((ev) => (
+                              <div
+                                key={ev.id}
+                                className="text-[10px] font-bold bg-[#00529C] text-white px-1.5 py-1 rounded truncate"
+                                title={`${ev.divisi}: ${ev.judul}`}
+                              >
+                                {ev.divisi.split(' ')[0]}: {ev.judul}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ==================== 4. HUMAN RESOURCES MODULE ==================== */}
+          {activeTab === 'hr' && (
+            <div className="space-y-5">
+              <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h2 className="font-extrabold text-slate-900 text-base">
+                    Internal Task & Submission Hub (IR • TD • TA)
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Associates mengunggah hasil tugas internal langsung ke folder Google Drive HRD Batch 10.
+                  </p>
+                </div>
+                {(currentRoleId === 'CHRO' || currentRoleId === 'GENSEK_CEO') && (
+                  <button
+                    onClick={() => setIsNewTaskOpen(true)}
+                    className="px-4 py-2.5 rounded-xl bg-[#00529C] hover:bg-[#003f7a] text-white font-bold text-sm flex items-center gap-2 shadow-sm"
+                  >
+                    <Plus className="w-4 h-4 text-amber-300" /> Buat Tugas Internal Baru
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {hrTasks.map((task) => {
+                  const pct = Math.round((task.submittedCount / task.totalTarget) * 100);
+                  return (
+                    <div
+                      key={task.id}
+                      className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700">
+                            {task.divisiTarget}
+                          </span>
+                          <span className="text-xs font-bold text-rose-600">Due: {task.deadline}</span>
+                        </div>
+                        <h3 className="font-extrabold text-slate-900 text-base mt-3">{task.title}</h3>
+                        <p className="text-xs text-slate-500 mt-1">PIC: {task.pic}</p>
+
+                        {/* Progress Bar */}
+                        <div className="mt-4">
+                          <div className="flex justify-between text-xs font-bold mb-1">
+                            <span className="text-slate-600">Submission Progress</span>
+                            <span className="text-[#00529C]">
+                              {task.submittedCount}/{task.totalTarget} Member ({pct}%)
+                            </span>
+                          </div>
+                          <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-gradient-to-r from-[#00529C] to-sky-400 rounded-full transition-all"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-5 pt-4 border-t border-slate-100">
+                        {task.userSubmitted ? (
+                          <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 px-3 py-2 rounded-xl text-xs">
+                            <span className="font-bold text-emerald-800 flex items-center gap-1.5 truncate">
+                              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                              {task.userFile}
+                            </span>
+                            <span className="text-[10px] font-extrabold text-emerald-700 uppercase">Synced</span>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => handleSubmitHrTask(task.id)}
+                            className="w-full py-2.5 px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-2 transition shadow-sm"
+                          >
+                            <UploadCloud className="w-4 h-4" /> Upload Hasil Tugas (Auto-Drive)
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* ==================== 5. FINANCE & TRANSPARENCY MODULE ==================== */}
+          {activeTab === 'finance' && (
+            <div className="space-y-6">
+              {/* Summary Banner */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                  <p className="text-xs font-bold text-slate-500 uppercase">Total Pemasukan (Sponsorship & BU)</p>
+                  <p className="text-2xl font-black text-emerald-600 mt-2">
+                    Rp {financeReports.reduce((a, b) => a + b.pemasukan, 0).toLocaleString('id-ID')}
+                  </p>
+                </div>
+                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                  <p className="text-xs font-bold text-slate-500 uppercase">Total Pengeluaran Operasional</p>
+                  <p className="text-2xl font-black text-rose-600 mt-2">
+                    Rp {financeReports.reduce((a, b) => a + b.pengeluaran, 0).toLocaleString('id-ID')}
+                  </p>
+                </div>
+                <div className="bg-gradient-to-br from-[#00529C] to-[#0077C8] p-5 rounded-2xl text-white shadow-md">
+                  <p className="text-xs font-bold text-sky-200 uppercase">Saldo Bersih Batch 10</p>
+                  <p className="text-2xl font-black text-amber-300 mt-2">
+                    Rp {totalKas.toLocaleString('id-ID')}
+                  </p>
+                </div>
+              </div>
+
+              {/* Transparency Reports List */}
+              <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                  <div>
+                    <h3 className="font-extrabold text-slate-900 text-base">
+                      Laporan Transparansi Dana & Audit Internal
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Terbuka untuk seluruh pengurus Batch 10 sebagai bentuk akuntabilitas keuangan organisasi.
+                    </p>
+                  </div>
+                  {(currentRoleId === 'CFO' || currentRoleId === 'GENSEK_CEO') && (
+                    <button
+                      onClick={() => setIsNewFinanceOpen(true)}
+                      className="px-4 py-2.5 rounded-xl bg-[#00529C] hover:bg-[#003f7a] text-white font-bold text-xs sm:text-sm flex items-center gap-2"
+                    >
+                      <UploadCloud className="w-4 h-4 text-amber-300" /> Upload Laporan Keuangan
+                    </button>
+                  )}
+                </div>
+
+                <div className="space-y-3">
+                  {financeReports.map((rep) => (
+                    <div
+                      key={rep.id}
+                      className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-extrabold px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800">
+                            {rep.status}
+                          </span>
+                          <span className="text-xs font-semibold text-slate-500">{rep.periode}</span>
+                        </div>
+                        <h4 className="font-bold text-slate-900 text-sm mt-1.5">{rep.judul}</h4>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Diupload oleh {rep.uploadedBy} pada {rep.date}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <div className="text-right text-xs">
+                          <p className="text-emerald-600 font-bold">+ Rp {rep.pemasukan.toLocaleString('id-ID')}</p>
+                          <p className="text-rose-600 font-bold">- Rp {rep.pengeluaran.toLocaleString('id-ID')}</p>
+                        </div>
+                        <button
+                          onClick={() =>
+                            triggerToast(
+                              'Membuka Laporan Audit...',
+                              `File PDF "${rep.judul}" dibuka dari Google Drive Finance.`,
+                              'info'
+                            )
+                          }
+                          className="px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-[#00529C] text-[#00529C] font-bold text-xs flex items-center gap-1.5"
+                        >
+                          <Download className="w-3.5 h-3.5" /> Lihat PDF
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ==================== 6. OPERATIONS & SOP MODULE ==================== */}
+          {activeTab === 'ops' && (
+            <div className="space-y-6">
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-950 flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-extrabold text-sm">Draft Blueprint Modul Operations & SOP Center</p>
+                  <p className="mt-1 leading-relaxed">
+                    Modul ini disiapkan sebagai pusat SOP lintas departemen sekaligus pencatatan peminjaman logistik/inventaris untuk kegiatan offline seperti bazar <strong>Brand Activation</strong> dan event besar Batch 10.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                {[
+                  {
+                    code: 'SOP-01',
+                    title: 'SOP Administrasi & Penomoran Surat',
+                    owner: 'General Secretary',
+                    desc: 'Pengajuan wajib melalui sistem minimal H-3 kerja. Nomor surat & TTD CEO/GenSec terbit otomatis setelah status ACC.',
+                  },
+                  {
+                    code: 'SOP-02',
+                    title: 'SOP Media & Design Request',
+                    owner: 'Marketing Communication',
+                    desc: `Wajib menyertakan brief lengkap, referensi visual, dan diajukan minimal H-${minLeadDays} sebelum tanggal publikasi.`,
+                  },
+                  {
+                    code: 'SOP-03',
+                    title: 'SOP Peminjaman Logistik & Event',
+                    owner: 'Operations & Logistic Controller',
+                    desc: 'Peminjaman stand booth, banner, dan perangkat acara Brand Activation dicatat H-5 untuk pengecekan stok.',
+                  },
+                ].map((sop) => (
+                  <div key={sop.code} className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <span className="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-blue-50 text-[#00529C]">
+                      {sop.code} • {sop.owner}
+                    </span>
+                    <h3 className="font-extrabold text-slate-900 text-base mt-3">{sop.title}</h3>
+                    <p className="text-xs text-slate-600 mt-2 leading-relaxed">{sop.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ==================== 7. ORGANOGRAM & RBAC DIRECTORY ==================== */}
+          {activeTab === 'rbac' && (
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div className="p-5 border-b border-slate-100">
+                <h3 className="font-extrabold text-slate-900 text-base">
+                  Struktur Organogram & Role-Based Access Control (Batch 10)
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Pemetaan hak akses unik setiap jabatan sesuai organogram StudentsxCEOs Semarang Chapter.
+                </p>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold text-slate-500 uppercase">
+                      <th className="py-3 px-4">Jabatan / Posisi</th>
+                      <th className="py-3 px-4">Departemen</th>
+                      <th className="py-3 px-4">Level</th>
+                      <th className="py-3 px-4">Hak Akses Sistem (RBAC)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {ORGANOGRAM_MEMBERS.map((m, i) => (
+                      <tr key={i} className="hover:bg-slate-50">
+                        <td className="py-3.5 px-4 font-bold text-slate-900">{m.role}</td>
+                        <td className="py-3.5 px-4 text-xs font-semibold text-[#00529C]">{m.dept}</td>
+                        <td className="py-3.5 px-4">
+                          <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                            {m.level}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-xs text-slate-600">{m.access}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* ==================== MODAL: AJUKAN SURAT BARU + LIVE PREVIEW ==================== */}
+      {isNewLetterOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-5xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
+            <div className="px-6 py-4 bg-[#00529C] text-white flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <FileText className="w-5 h-5 text-amber-300" />
+                <h3 className="font-extrabold text-base">Pengajuan Surat & Proposal Online (Auto-Template)</h3>
+              </div>
+              <button onClick={() => setIsNewLetterOpen(false)} className="p-1 rounded-lg hover:bg-white/15">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+              {/* Left Form */}
+              <form onSubmit={handleCreateLetter} className="p-6 space-y-4">
+                <div>
+                  <label className="block text-xs font-extrabold text-slate-700 uppercase mb-1">
+                    Jenis Dokumen / Surat
+                  </label>
+                  <select
+                    value={letterForm.jenisSurat}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      const codeMap = {
+                        'Eksternal - Peminjaman': 'EXT-OPS',
+                        'Eksternal - Undangan Pembicara': 'EXT-EVT',
+                        'Eksternal - PR & Media Partner': 'EXT-PR',
+                        'Internal - Surat Tugas': 'INT-HR',
+                        'Proposal Sponsor': 'PROP-FIN',
+                      };
+                      setLetterForm({
+                        ...letterForm,
+                        jenisSurat: val,
+                        kodeJenis: codeMap[val] || 'EXT-GEN',
+                      });
+                    }}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold"
+                  >
+                    <option>Eksternal - Peminjaman</option>
+                    <option>Eksternal - Undangan Pembicara</option>
+                    <option>Eksternal - PR & Media Partner</option>
+                    <option>Internal - Surat Tugas</option>
+                    <option>Proposal Sponsor</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-extrabold text-slate-700 uppercase mb-1">
+                    Nama / Judul Surat
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    placeholder="Contoh: Surat Peminjaman Ruang Auditorium"
+                    value={letterForm.namaSurat}
+                    onChange={(e) => setLetterForm({ ...letterForm, namaSurat: e.target.value })}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-extrabold text-slate-700 uppercase mb-1">
+                    Kepada / Tujuan Surat
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    placeholder="Contoh: Kepala Bagian Kemahasiswaan UNDIP"
+                    value={letterForm.tujuan}
+                    onChange={(e) => setLetterForm({ ...letterForm, tujuan: e.target.value })}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-extrabold text-slate-700 uppercase mb-1">
+                      Nama Acara / Program
+                    </label>
+                    <input
+                      required
+                      type="text"
+                      placeholder="SxC Grand Kick-Off"
+                      value={letterForm.acara}
+                      onChange={(e) => setLetterForm({ ...letterForm, acara: e.target.value })}
+                      className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-extrabold text-slate-700 uppercase mb-1">
+                      Tanggal Pelaksanaan
+                    </label>
+                    <input
+                      required
+                      type="date"
+                      value={letterForm.tanggalAcara}
+                      onChange={(e) => setLetterForm({ ...letterForm, tanggalAcara: e.target.value })}
+                      className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-extrabold text-slate-700 uppercase mb-1">
+                    Perihal / Ringkasan Isi
+                  </label>
+                  <textarea
+                    required
+                    rows={3}
+                    placeholder="Jelaskan maksud surat secara singkat..."
+                    value={letterForm.perihal}
+                    onChange={(e) => setLetterForm({ ...letterForm, perihal: e.target.value })}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+
+                <div className="pt-2 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsNewLetterOpen(false)}
+                    className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2.5 rounded-xl bg-[#00529C] hover:bg-[#003f7a] text-white text-xs font-extrabold flex items-center gap-2 shadow-md"
+                  >
+                    <Send className="w-3.5 h-3.5 text-amber-300" /> Kirim ke General Secretary
+                  </button>
+                </div>
+              </form>
+
+              {/* Right Live Document Preview */}
+              <div className="p-6 bg-slate-100 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xs font-extrabold text-slate-500 uppercase">
+                      Live Template Preview (Otomatis Terisi)
+                    </span>
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-200 text-amber-900">
+                      DRAFT PREVIEW
+                    </span>
+                  </div>
+
+                  {/* A4 Paper Simulation */}
+                  <div className="bg-white border border-slate-300 rounded-lg p-6 shadow-md text-[11px] text-slate-800 space-y-3 relative overflow-hidden">
+                    <div className="border-b-2 border-[#00529C] pb-3 flex items-center justify-between">
+                      <div>
+                        <p className="font-black text-sm text-[#00529C]">StudentsxCEOs Semarang Chapter</p>
+                        <p className="text-[10px] text-slate-500">Learn, Share, Impact! • Batch 10 Executive Board</p>
+                      </div>
+                      <span className="text-[9px] font-bold px-2 py-1 bg-blue-50 text-[#00529C] rounded">
+                        {letterForm.kodeJenis}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1 font-mono text-[10px]">
+                      <p>
+                        Nomor : <span className="bg-amber-100 text-amber-900 font-bold px-1">[OTOMATIS SETELAH ACC GENSEK]</span>
+                      </p>
+                      <p>Lampiran : 1 (Satu) Berkas</p>
+                      <p>
+                        Hal : <strong>{letterForm.perihal || 'Permohonan Kegiatan'}</strong>
+                      </p>
+                    </div>
+
+                    <div className="pt-2">
+                      <p>Yth.</p>
+                      <p className="font-bold">{letterForm.tujuan || '[Nama Tujuan Instansi / Mitra]'}</p>
+                      <p>Di Tempat</p>
+                    </div>
+
+                    <p className="leading-relaxed text-slate-600">
+                      Dengan hormat, sehubungan dengan akan dilaksanakannya kegiatan{' '}
+                      <strong className="text-slate-900">{letterForm.acara || '[Nama Acara]'}</strong> oleh{' '}
+                      <strong>StudentsxCEOs Semarang Chapter Batch 10</strong> pada tanggal{' '}
+                      <strong>{letterForm.tanggalAcara}</strong>, bersama ini kami mengajukan permohonan sesuai perihal tersebut di atas.
+                    </p>
+
+                    <div className="pt-4 flex justify-between items-end">
+                      <div className="text-[10px] text-slate-400 italic">
+                        *TTD Digital CEO & GenSec muncul otomatis setelah status APPROVED.
+                      </div>
+                      <div className="text-right">
+                        <p>Semarang, 13 Desember 2026</p>
+                        <p className="font-bold mt-6 underline">Bagas Mahendra</p>
+                        <p className="text-[10px] text-slate-500">CEO StudentsxCEOs Semarang</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== MODAL: PREVIEW DOKUMEN & APPROVE (FEB ONE STYLE) ==================== */}
+      {previewLetter && (
+        <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden my-8">
+            <div className="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+              <div>
+                <h3 className="font-extrabold text-sm">PREVIEW DOKUMEN RESMI</h3>
+                <p className="text-xs text-slate-400">{previewLetter.namaSurat}</p>
+              </div>
+              <button onClick={() => setPreviewLetter(null)} className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 bg-slate-200">
+              <div className="bg-white p-8 rounded-lg shadow-lg border border-slate-300 space-y-4 text-xs text-slate-800">
+                <div className="border-b-2 border-[#00529C] pb-4 flex items-center justify-between">
+                  <SxCLogo />
+                  <div className="text-right text-[10px] text-slate-500">
+                    <p>Sekretariat Semarang Chapter</p>
+                    <p>semarang@studentsxceos.org</p>
+                  </div>
+                </div>
+
+                <div className="space-y-1 font-mono text-xs">
+                  <p>
+                    Nomor :{' '}
+                    <strong className={previewLetter.status === 'Selesai' ? 'text-[#00529C]' : 'text-amber-700'}>
+                      {previewLetter.noSurat}
+                    </strong>
+                  </p>
+                  <p>Jenis : {previewLetter.jenisSurat}</p>
+                  <p>
+                    Perihal : <strong>{previewLetter.perihal}</strong>
+                  </p>
+                </div>
+
+                <div className="pt-2">
+                  <p>Kepada Yth.</p>
+                  <p className="font-bold">{previewLetter.tujuan}</p>
+                </div>
+
+                <p className="leading-relaxed">
+                  Dalam rangka menyukseskan program kerja <strong>{previewLetter.acara}</strong> yang diselenggarakan oleh{' '}
+                  <strong>StudentsxCEOs Semarang Chapter Batch 10</strong> pada tanggal{' '}
+                  <strong>{previewLetter.tanggalAcara}</strong>, kami mengajukan permohonan resmi sebagaimana tercantum pada perihal surat ini.
+                </p>
+
+                <div className="pt-6 grid grid-cols-2 gap-4 text-center">
+                  <div>
+                    <p className="text-[11px] text-slate-500">Mengetahui,</p>
+                    <p className="font-bold">General Secretary</p>
+                    {previewLetter.status === 'Selesai' ? (
+                      <div className="my-2 inline-block px-3 py-1 border-2 border-[#00529C] text-[#00529C] font-black text-[10px] rounded rotate-[-3deg]">
+                        DIGITALLY SIGNED • GENSEK SxC
+                      </div>
+                    ) : (
+                      <div className="my-3 text-[10px] text-slate-400 italic">[Menunggu ACC]</div>
+                    )}
+                    <p className="font-bold underline">Nadia Putri</p>
+                  </div>
+                  <div>
+                    <p className="text-[11px] text-slate-500">Menyetujui,</p>
+                    <p className="font-bold">Chief Executive Officer</p>
+                    {previewLetter.status === 'Selesai' ? (
+                      <div className="my-2 inline-block px-3 py-1 border-2 border-emerald-600 text-emerald-700 font-black text-[10px] rounded rotate-[2deg]">
+                        VERIFIED E-SIGN • CEO SxC
+                      </div>
+                    ) : (
+                      <div className="my-3 text-[10px] text-slate-400 italic">[Menunggu ACC]</div>
+                    )}
+                    <p className="font-bold underline">Bagas Mahendra</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="px-6 py-4 bg-white border-t border-slate-200 flex items-center justify-between">
+              <span className="text-xs text-slate-500">
+                Pengaju: <strong>{previewLetter.pengaju}</strong>
+              </span>
+              <div className="flex items-center gap-2">
+                {currentRoleId === 'GENSEK_CEO' && previewLetter.status === 'Pending Review' && (
+                  <button
+                    onClick={() => handleApproveLetter(previewLetter.id)}
+                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5"
+                  >
+                    <FileCheck2 className="w-4 h-4" /> Approve & Terbitkan Nomor Otomatis
+                  </button>
+                )}
+                <button
+                  onClick={() => setPreviewLetter(null)}
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold"
+                >
+                  Tutup
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== MODAL: BUAT DESIGN REQUEST (VALIDASI H-7) ==================== */}
+      {isNewDesignOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="px-6 py-4 bg-[#00529C] text-white flex items-center justify-between">
+              <h3 className="font-extrabold text-base flex items-center gap-2">
+                <Palette className="w-5 h-5 text-amber-300" /> Form Design Request Marcom
+              </h3>
+              <button onClick={() => setIsNewDesignOpen(false)} className="p-1 rounded-lg hover:bg-white/15">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateDesign} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-extrabold text-slate-700 uppercase mb-1">
+                  Divisi Pengaju
+                </label>
+                <select
+                  value={designForm.divisi}
+                  onChange={(e) => setDesignForm({ ...designForm, divisi: e.target.value })}
+                  className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold"
+                >
+                  <option>Brand Activation</option>
+                  <option>Public Relation</option>
+                  <option>Human Resources (IR / TD / TA)</option>
+                  <option>Operations</option>
+                  <option>Finance (Sponsorship / Business Unit)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-extrabold text-slate-700 uppercase mb-1">
+                  Judul Kebutuhan Desain
+                </label>
+                <input
+                  required
+                  type="text"
+                  placeholder="Contoh: Poster Bazar & Booth Activation Kampus"
+                  value={designForm.judul}
+                  onChange={(e) => setDesignForm({ ...designForm, judul: e.target.value })}
+                  className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-extrabold text-slate-700 uppercase mb-1">
+                    Format / Jenis Media
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    value={designForm.jenisKonten}
+                    onChange={(e) => setDesignForm({ ...designForm, jenisKonten: e.target.value })}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-extrabold text-slate-700 uppercase mb-1">
+                    Tanggal Publish / Event
+                  </label>
+                  <input
+                    required
+                    type="date"
+                    value={designForm.publishDate}
+                    onChange={(e) => setDesignForm({ ...designForm, publishDate: e.target.value })}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+
+              {/* H-X SOP Validation Alert */}
+              {daysUntilPublish < minLeadDays ? (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-extrabold">Melanggar SOP H-{minLeadDays} Marcom!</p>
+                    <p className="mt-0.5">
+                      Jarak tanggal cuma <strong>H-{Math.max(0, daysUntilPublish)}</strong> dari hari ini (13 Des). Geser tanggal minimal ke H-{minLeadDays} agar tombol submit aktif.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>
+                    Sesuai SOP! Jarak pengajuan <strong>H-{daysUntilPublish}</strong> (Memenuhi minimal H-{minLeadDays}).
+                  </span>
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-extrabold text-slate-700 uppercase mb-1">
+                  Brief & Copywriting Utama
+                </label>
+                <textarea
+                  required
+                  rows={2}
+                  placeholder="Tulis teks utama, ukuran, dan nuansa desain..."
+                  value={designForm.brief}
+                  onChange={(e) => setDesignForm({ ...designForm, brief: e.target.value })}
+                  className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-extrabold text-slate-700 uppercase mb-1">
+                  Link Referensi Desain
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://pinterest.com/..."
+                  value={designForm.referensi}
+                  onChange={(e) => setDesignForm({ ...designForm, referensi: e.target.value })}
+                  className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsNewDesignOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={daysUntilPublish < minLeadDays}
+                  className="px-5 py-2.5 rounded-xl bg-[#00529C] disabled:bg-slate-300 text-white text-xs font-extrabold shadow-md"
+                >
+                  Submit Request ke Marcom
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== MODAL: BUAT TUGAS HR ==================== */}
+      {isNewTaskOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="px-6 py-4 bg-[#00529C] text-white flex items-center justify-between">
+              <h3 className="font-extrabold text-base">Buat Program Tugas Internal HR</h3>
+              <button onClick={() => setIsNewTaskOpen(false)}><X className="w-5 h-5" /></button>
+            </div>
+            <form onSubmit={handleCreateHrTask} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-extrabold text-slate-700 uppercase mb-1">Judul Tugas</label>
+                <input
+                  required
+                  type="text"
+                  placeholder="Contoh: Peer Evaluation Bulan Januari"
+                  value={taskForm.title}
+                  onChange={(e) => setTaskForm({ ...taskForm, title: e.target.value })}
+                  className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-extrabold text-slate-700 uppercase mb-1">Target Divisi</label>
+                <input
+                  required
+                  type="text"
+                  value={taskForm.divisiTarget}
+                  onChange={(e) => setTaskForm({ ...taskForm, divisiTarget: e.target.value })}
+                  className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-extrabold text-slate-700 uppercase mb-1">Deadline Pengumpulan</label>
+                <input
+                  required
+                  type="date"
+                  value={taskForm.deadline}
+                  onChange={(e) => setTaskForm({ ...taskForm, deadline: e.target.value })}
+                  className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setIsNewTaskOpen(false)} className="px-4 py-2 rounded-xl border text-xs font-bold">
+                  Batal
+                </button>
+                <button type="submit" className="px-4 py-2 rounded-xl bg-[#00529C] text-white text-xs font-extrabold">
+                  Publish Tugas
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ==================== MODAL: UPLOAD TRANSPARANSI FINANCE ==================== */}
+      {isNewFinanceOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="px-6 py-4 bg-[#00529C] text-white flex items-center justify-between">
+              <h3 className="font-extrabold text-base">Upload Laporan Transparansi Dana</h3>
+              <button onClick={() => setIsNewFinanceOpen(false)}><X className="w-5 h-5" /></button>
+            </div>
+            <form onSubmit={handleCreateFinanceReport} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-extrabold text-slate-700 uppercase mb-1">Judul Laporan</label>
+                <input
+                  required
+                  type="text"
+                  placeholder="Contoh: Cashflow Pre-Order Merch & Sponsor"
+                  value={financeForm.judul}
+                  onChange={(e) => setFinanceForm({ ...financeForm, judul: e.target.value })}
+                  className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-extrabold text-slate-700 uppercase mb-1">Pemasukan (Rp)</label>
+                  <input
+                    required
+                    type="number"
+                    placeholder="2500000"
+                    value={financeForm.pemasukan}
+                    onChange={(e) => setFinanceForm({ ...financeForm, pemasukan: e.target.value })}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-extrabold text-slate-700 uppercase mb-1">Pengeluaran (Rp)</label>
+                  <input
+                    required
+                    type="number"
+                    placeholder="500000"
+                    value={financeForm.pengeluaran}
+                    onChange={(e) => setFinanceForm({ ...financeForm, pengeluaran: e.target.value })}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setIsNewFinanceOpen(false)} className="px-4 py-2 rounded-xl border text-xs font-bold">
+                  Batal
+                </button>
+                <button type="submit" className="px-4 py-2 rounded-xl bg-[#00529C] text-white text-xs font-extrabold">
+                  Publish & Sync Drive
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
